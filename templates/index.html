@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Прогноз курса рубля к доллару</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.2em;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+        
+        .predict-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            font-size: 1.3em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 300px;
+        }
+        
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .predict-btn:active {
+            transform: translateY(0);
+        }
+        
+        .predict-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .result.success {
+            background: #e8f5e8;
+            border: 2px solid #4caf50;
+        }
+        
+        .result.error {
+            background: #ffeaea;
+            border: 2px solid #f44336;
+        }
+        
+        .result.loading {
+            background: #f0f8ff;
+            border: 2px solid #2196f3;
+        }
+        
+        .prediction {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2e7d32;
+            margin-bottom: 10px;
+        }
+        
+        .accuracy {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+        
+        .confidence {
+            color: #888;
+            font-size: 0.8em;
+        }
+        
+        .timestamp {
+            color: #999;
+            font-size: 0.7em;
+            margin-top: 10px;
+        }
+        
+        .error-message {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+        
+        .status.success {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+        
+        .status.error {
+            background: #ffeaea;
+            color: #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 Прогноз курса валют</h1>
+        <p class="subtitle">Нейросеть предсказывает курс рубля к доллару на завтра</p>
+        
+        <button id="predictBtn" class="predict-btn" onclick="predictCurrency()">
+            🔮 Получить прогноз
+        </button>
+        
+        <div id="result" class="result" style="display: none;">
+            <!-- Результат будет здесь -->
+        </div>
+        
+        <div id="status" class="status" style="display: none;">
+            <!-- Статус модели -->
+        </div>
+    </div>
+
+    <script>
+        // Проверяем статус модели при загрузке
+        window.onload = function() {
+            checkModelStatus();
+        };
+        
+        function checkModelStatus() {
+            fetch('/status')
+                .then(response => response.json())
+                .then(data => {
+                    const statusDiv = document.getElementById('status');
+                    statusDiv.style.display = 'block';
+                    
+                    if (data.model_loaded) {
+                        statusDiv.className = 'status success';
+                        statusDiv.textContent = '✅ ' + data.message;
+                    } else {
+                        statusDiv.className = 'status error';
+                        statusDiv.textContent = '❌ ' + data.message;
+                        document.getElementById('predictBtn').disabled = true;
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка проверки статуса:', error);
+                });
+        }
+        
+        function predictCurrency() {
+            const btn = document.getElementById('predictBtn');
+            const resultDiv = document.getElementById('result');
+            
+            // Показываем загрузку
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading-spinner"></span>Прогнозируем...';
+            
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result loading';
+            resultDiv.innerHTML = '<div class="loading-spinner"></div>Анализируем данные и делаем прогноз...';
+            
+            // Отправляем запрос
+            fetch('/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <div class="prediction">${data.prediction}</div>
+                        <div class="accuracy">${data.accuracy}</div>
+                        <div class="confidence">Уверенность модели: ${data.confidence}</div>
+                        <div class="timestamp">Обновлено: ${data.timestamp}</div>
+                    `;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `<div class="error-message">❌ ${data.error}</div>`;
+                }
+            })
+            .catch(error => {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `<div class="error-message">❌ Ошибка соединения: ${error.message}</div>`;
+            })
+            .finally(() => {
+                // Восстанавливаем кнопку
+                btn.disabled = false;
+                btn.innerHTML = '🔮 Получить прогноз';
+            });
+        }
+    </script>
+</body>
+</html>

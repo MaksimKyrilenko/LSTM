@@ -1,0 +1,20 @@
+{
+  "dataset_name": "currency_data_2014",
+  "start_date": "2014-03-11",
+  "end_date": "2025-10-21",
+  "total_records": 3025,
+  "sequence_length": 60,
+  "train_ratio": 0.8,
+  "val_ratio": 0.1,
+  "test_ratio": 0.1,
+  "model_config": {
+    "batch_size": 16,
+    "hidden_size": 128,
+    "num_layers": 3,
+    "dropout": 0.3,
+    "learning_rate": 0.0005,
+    "epochs": 300,
+    "patience": 60,
+    "min_improvement": 1e-05
+  }
+}
